@@ -22,6 +22,13 @@ def test_scheduler_stops_when_redis_queue_is_full():
 
     db = SessionLocal()
 
+    # ------------------------------------------------------
+    # Ensure isolated Redis state
+    # ------------------------------------------------------
+
+    QueueService.clear_queue()
+    QueueService.clear_dead_letter_queue()
+
     created_job_ids = []
 
     try:
@@ -84,7 +91,10 @@ def test_scheduler_stops_when_redis_queue_is_full():
             <= settings.max_queue_size
         )
 
-        assert dispatched <= settings.max_queue_size
+        assert (
+            dispatched
+            <= settings.max_queue_size
+        )
 
         # --------------------------------------------------
         # Step 5: Verify undispatched jobs remain pending
@@ -114,8 +124,8 @@ def test_scheduler_stops_when_redis_queue_is_full():
         # Cleanup Redis
         # --------------------------------------------------
 
-        while QueueService.dequeue_job() is not None:
-            pass
+        QueueService.clear_queue()
+        QueueService.clear_dead_letter_queue()
 
         # --------------------------------------------------
         # Cleanup PostgreSQL
@@ -143,6 +153,13 @@ def test_scheduler_dispatches_pending_job_after_queue_capacity_is_freed():
     """
 
     db = SessionLocal()
+
+    # ------------------------------------------------------
+    # Ensure isolated Redis state
+    # ------------------------------------------------------
+
+    QueueService.clear_queue()
+    QueueService.clear_dead_letter_queue()
 
     created_job_ids = []
 
@@ -250,11 +267,16 @@ def test_scheduler_dispatches_pending_job_after_queue_capacity_is_freed():
             )
         )
 
-        # At least one previously pending job should
-        # now be dispatched.
+        # --------------------------------------------------
+        # Step 7: Previously pending job is dispatched.
+        # --------------------------------------------------
+
         assert dispatched_again >= 1
 
-        # Queue should be back at capacity.
+        # --------------------------------------------------
+        # Step 8: Queue should be back at capacity.
+        # --------------------------------------------------
+
         assert (
             QueueService.queue_length()
             == settings.max_queue_size
@@ -263,14 +285,14 @@ def test_scheduler_dispatches_pending_job_after_queue_capacity_is_freed():
     finally:
 
         # --------------------------------------------------
-        # Cleanup Redis.
+        # Cleanup Redis
         # --------------------------------------------------
 
         QueueService.clear_queue()
         QueueService.clear_dead_letter_queue()
 
         # --------------------------------------------------
-        # Cleanup PostgreSQL.
+        # Cleanup PostgreSQL
         # --------------------------------------------------
 
         for job_id in created_job_ids:
