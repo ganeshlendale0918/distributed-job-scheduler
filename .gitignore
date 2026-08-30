@@ -1,0 +1,137 @@
+# ============================================================
+# Distributed Job Scheduler - Git Ignore
+# ============================================================
+
+# ------------------------------------------------------------
+# Environment variables and secrets
+# ------------------------------------------------------------
+.env
+.env.*
+!.env.example
+
+# ------------------------------------------------------------
+# Python
+# ------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Python virtual environments
+.venv/
+venv/
+env/
+ENV/
+.env_venv/
+
+# Python packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Django
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+
+# Django static/media files generated locally
+staticfiles/
+media/
+
+# Coverage / testing
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
+.tox/
+.nox/
+coverage.xml
+*.cover
+*.py,cover
+
+# Type checking / linting caches
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+.ruff_cache/
+
+# ------------------------------------------------------------
+# Node.js / React
+# ------------------------------------------------------------
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Frontend build output
+frontend/dist/
+frontend/build/
+
+# Vite
+.vite/
+
+# ------------------------------------------------------------
+# IDE / Editors
+# ------------------------------------------------------------
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+
+.idea/
+*.iml
+
+# ------------------------------------------------------------
+# Operating system files
+# ------------------------------------------------------------
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ------------------------------------------------------------
+# Temporary files
+# ------------------------------------------------------------
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+# ------------------------------------------------------------
+# Database / local development artifacts
+# ------------------------------------------------------------
+*.sqlite
+*.sqlite3
+*.db
+
+# PostgreSQL local dumps
+*.sql.gz
+*.dump
+
+# Redis local persistence files
+dump.rdb
+appendonly.aof
+
+# ------------------------------------------------------------
+# Docker
+# ------------------------------------------------------------
+docker-data/
+.docker/
+
+# ------------------------------------------------------------
+# Test / development artifacts
+# ------------------------------------------------------------
+.pytest_cache/
+test-results/
+playwright-report/
+test-results/
+
+# ------------------------------------------------------------
+# OS / shell history
+# ------------------------------------------------------------
+*.stackdump

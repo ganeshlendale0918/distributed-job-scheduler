@@ -1,0 +1,258 @@
+services:
+
+  postgres:
+    image: postgres:16
+    container_name: scheduler-postgres
+
+    environment:
+      POSTGRES_DB: job_scheduler
+      POSTGRES_USER: scheduler
+      POSTGRES_PASSWORD: scheduler_password
+
+    ports:
+      - "5433:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U scheduler -d job_scheduler"
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+    restart: unless-stopped
+
+
+  redis:
+    image: redis:7-alpine
+    container_name: scheduler-redis
+
+    ports:
+      - "6379:6379"
+
+    volumes:
+      - redis_data:/data
+
+    command:
+      [
+        "redis-server",
+        "--appendonly",
+        "yes"
+      ]
+
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "redis-cli",
+          "ping"
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+    restart: unless-stopped
+
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: scheduler-api
+
+    environment:
+      DATABASE_URL: postgresql+psycopg://scheduler:scheduler_password@postgres:5432/job_scheduler
+      REDIS_URL: redis://redis:6379/0
+
+      APP_ENV: development
+      APP_DEBUG: "true"
+
+      WORKER_ID: api-container
+
+      WORKER_POLL_INTERVAL_SECONDS: "2"
+      WORKER_CONCURRENCY: "3"
+      MAX_QUEUE_SIZE: "10"
+
+      JOB_LEASE_DURATION_SECONDS: "30"
+      JOB_HEARTBEAT_INTERVAL_SECONDS: "10"
+
+      RETRY_BASE_DELAY_SECONDS: "2"
+      RETRY_MAX_DELAY_SECONDS: "60"
+
+    ports:
+      - "8000:8000"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+
+  worker-1:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: scheduler-worker-1
+
+    environment:
+      DATABASE_URL: postgresql+psycopg://scheduler:scheduler_password@postgres:5432/job_scheduler
+      REDIS_URL: redis://redis:6379/0
+
+      APP_ENV: development
+      APP_DEBUG: "false"
+
+      WORKER_ID: worker-1
+
+      WORKER_POLL_INTERVAL_SECONDS: "2"
+      WORKER_CONCURRENCY: "3"
+      MAX_QUEUE_SIZE: "10"
+
+      JOB_LEASE_DURATION_SECONDS: "30"
+      JOB_HEARTBEAT_INTERVAL_SECONDS: "10"
+
+      RETRY_BASE_DELAY_SECONDS: "2"
+      RETRY_MAX_DELAY_SECONDS: "60"
+
+    command:
+      [
+        "python",
+        "-m",
+        "backend.app.workers.worker"
+      ]
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+
+  worker-2:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: scheduler-worker-2
+
+    environment:
+      DATABASE_URL: postgresql+psycopg://scheduler:scheduler_password@postgres:5432/job_scheduler
+      REDIS_URL: redis://redis:6379/0
+
+      APP_ENV: development
+      APP_DEBUG: "false"
+
+      WORKER_ID: worker-2
+
+      WORKER_POLL_INTERVAL_SECONDS: "2"
+      WORKER_CONCURRENCY: "3"
+      MAX_QUEUE_SIZE: "10"
+
+      JOB_LEASE_DURATION_SECONDS: "30"
+      JOB_HEARTBEAT_INTERVAL_SECONDS: "10"
+
+      RETRY_BASE_DELAY_SECONDS: "2"
+      RETRY_MAX_DELAY_SECONDS: "60"
+
+    command:
+      [
+        "python",
+        "-m",
+        "backend.app.workers.worker"
+      ]
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+
+  scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: scheduler-scheduler
+
+    environment:
+      DATABASE_URL: postgresql+psycopg://scheduler:scheduler_password@postgres:5432/job_scheduler
+      REDIS_URL: redis://redis:6379/0
+
+      APP_ENV: development
+      APP_DEBUG: "false"
+
+      WORKER_ID: scheduler-worker
+
+      WORKER_POLL_INTERVAL_SECONDS: "2"
+      MAX_QUEUE_SIZE: "10"
+
+    command:
+      [
+        "python",
+        "-m",
+        "backend.app.workers.scheduler_worker"
+      ]
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+
+  recovery:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: scheduler-recovery
+
+    environment:
+      DATABASE_URL: postgresql+psycopg://scheduler:scheduler_password@postgres:5432/job_scheduler
+      REDIS_URL: redis://redis:6379/0
+
+      APP_ENV: development
+      APP_DEBUG: "false"
+
+      WORKER_ID: recovery-worker
+
+      WORKER_POLL_INTERVAL_SECONDS: "2"
+      MAX_QUEUE_SIZE: "10"
+
+    command:
+      [
+        "python",
+        "-m",
+        "backend.app.workers.recovery_worker"
+      ]
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+
+volumes:
+
+  postgres_data:
+
+  redis_data:
