@@ -129,7 +129,6 @@ docker-data/
 .pytest_cache/
 test-results/
 playwright-report/
-test-results/
 
 # ------------------------------------------------------------
 # OS / shell history

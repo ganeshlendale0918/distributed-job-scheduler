@@ -1,5 +1,9 @@
 services:
 
+  # ==========================================================
+  # POSTGRESQL
+  # ==========================================================
+
   postgres:
     image: postgres:16
     container_name: scheduler-postgres
@@ -24,9 +28,14 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 5s
 
     restart: unless-stopped
 
+
+  # ==========================================================
+  # REDIS
+  # ==========================================================
 
   redis:
     image: redis:7-alpine
@@ -55,9 +64,46 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+      start_period: 5s
 
     restart: unless-stopped
 
+
+  # ==========================================================
+  # DATABASE MIGRATIONS
+  # ==========================================================
+
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: scheduler-migrate
+
+    environment:
+      DATABASE_URL: postgresql+psycopg://scheduler:scheduler_password@postgres:5432/job_scheduler
+      REDIS_URL: redis://redis:6379/0
+
+      APP_ENV: development
+      APP_DEBUG: "false"
+
+    command:
+      [
+        "alembic",
+        "upgrade",
+        "head"
+      ]
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    restart: "no"
+
+
+  # ==========================================================
+  # FASTAPI API
+  # ==========================================================
 
   api:
     build:
@@ -72,8 +118,6 @@ services:
 
       APP_ENV: development
       APP_DEBUG: "true"
-
-      WORKER_ID: api-container
 
       WORKER_POLL_INTERVAL_SECONDS: "2"
       WORKER_CONCURRENCY: "3"
@@ -91,11 +135,19 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+
       redis:
         condition: service_healthy
 
+      migrate:
+        condition: service_completed_successfully
+
     restart: unless-stopped
 
+
+  # ==========================================================
+  # WORKER 1
+  # ==========================================================
 
   worker-1:
     build:
@@ -133,11 +185,19 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+
       redis:
         condition: service_healthy
 
+      migrate:
+        condition: service_completed_successfully
+
     restart: unless-stopped
 
+
+  # ==========================================================
+  # WORKER 2
+  # ==========================================================
 
   worker-2:
     build:
@@ -175,11 +235,19 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+
       redis:
         condition: service_healthy
 
+      migrate:
+        condition: service_completed_successfully
+
     restart: unless-stopped
 
+
+  # ==========================================================
+  # SCHEDULER
+  # ==========================================================
 
   scheduler:
     build:
@@ -210,11 +278,19 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+
       redis:
         condition: service_healthy
 
+      migrate:
+        condition: service_completed_successfully
+
     restart: unless-stopped
 
+
+  # ==========================================================
+  # RECOVERY WORKER
+  # ==========================================================
 
   recovery:
     build:
@@ -245,11 +321,19 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+
       redis:
         condition: service_healthy
 
+      migrate:
+        condition: service_completed_successfully
+
     restart: unless-stopped
 
+
+# ==========================================================
+# PERSISTENT VOLUMES
+# ==========================================================
 
 volumes:
 

@@ -1,6 +1,7 @@
 from datetime import datetime, timezone, timedelta
 from uuid import uuid4
 from unittest.mock import patch
+import time
 
 from backend.app.db.session import SessionLocal
 from backend.app.models.job import Job
@@ -37,7 +38,7 @@ def test_scheduled_job_is_dispatched_when_due():
 
     scheduled_time = (
         datetime.now(timezone.utc)
-        + timedelta(seconds=1)
+        + timedelta(seconds=2)
     )
 
     db = SessionLocal()
@@ -97,42 +98,11 @@ def test_scheduled_job_is_dispatched_when_due():
     # Step 4: Wait until scheduled time is reached
     # --------------------------------------------------
 
-    deadline = (
-        datetime.now(timezone.utc)
-        + timedelta(seconds=5)
-    )
+    while datetime.now(timezone.utc) < scheduled_time:
+        time.sleep(0.05)
 
-    while datetime.now(timezone.utc) < deadline:
-
-        db = SessionLocal()
-
-        try:
-
-            job = db.get(
-                Job,
-                job_id,
-            )
-
-            assert job is not None
-
-            if (
-                job.scheduled_at
-                and job.scheduled_at
-                <= datetime.now(timezone.utc)
-            ):
-                break
-
-        finally:
-            db.close()
-
-        import time
-        time.sleep(0.1)
-
-    else:
-
-        raise AssertionError(
-            "Scheduled job never became due."
-        )
+    # Small safety margin to avoid boundary timing issues.
+    time.sleep(0.05)
 
     # --------------------------------------------------
     # Step 5: Scheduler dispatches the ready job
